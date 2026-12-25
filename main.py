@@ -710,25 +710,35 @@ if __name__ == "__main__":
     # Configure the bot. The `llms=` block below is commented out to use
     # whichever default models forecasting-tools picks based on your env vars;
     # uncomment and edit to pin specific models.
+    # Low-cost starting configuration (about $0.10 per question at OpenRouter
+    # list prices on 2026-12-25): one research report from a search model, then
+    # 3 forecasts from a mid-priced model. To spend more for accuracy, raise
+    # predictions_per_research_report back to 5 and/or switch "default" to a
+    # stronger model such as "openrouter/anthropic/claude-opus-5.6".
     template_bot = SpringTemplateBot2027(
         research_reports_per_question=1,
-        predictions_per_research_report=5,
+        predictions_per_research_report=3,
         use_research_summary_to_forecast=False,
         publish_reports_to_metaculus=publish_to_metaculus,
         folder_to_save_reports_to=None,
         skip_previously_forecasted_questions=True,
         extra_metadata_in_explanation=True,
-        # llms={
-        #     "default": GeneralLlm(
-        #         model="openrouter/anthropic/claude-opus-5.5",
-        #         temperature=0.3,
-        #         timeout=160,
-        #         allowed_tries=2,
-        #     ),
-        #     "summarizer": "openrouter/anthropic/claude-haiku-5.5",
-        #     "researcher": "asknews/news-summaries",
-        #     "parser": "openrouter/anthropic/claude-haiku-5.5",
-        # },
+        llms={
+            "default": GeneralLlm(
+                model="openrouter/anthropic/claude-sonnet-5.6",
+                temperature=0.3,
+                timeout=160,
+                allowed_tries=2,
+            ),
+            "summarizer": "openrouter/anthropic/claude-haiku-5.5",
+            "researcher": GeneralLlm(
+                model="openrouter/perplexity/sonar-pro",
+                temperature=0.1,
+                timeout=160,
+                allowed_tries=2,
+            ),
+            "parser": "openrouter/anthropic/claude-haiku-5.5",
+        },
     )
 
     # Per-mode tournament URL shown in the summary banner footer. These
@@ -745,17 +755,26 @@ if __name__ == "__main__":
     # summary printers below.
     client = MetaculusClient()
     if run_mode == "tournament":
-        seasonal_tournament_reports = asyncio.run(
-            template_bot.forecast_on_tournament(
-                client.CURRENT_AI_COMPETITION_ID, return_exceptions=True
-            )
-        )
-        minibench_reports = asyncio.run(
-            template_bot.forecast_on_tournament(
-                client.CURRENT_MINIBENCH_ID, return_exceptions=True
-            )
-        )
-        forecast_reports = seasonal_tournament_reports + minibench_reports
+        # Cost control: the Fall 2026 seasonal tournament stops opening
+        # questions on Dec 30, so it is skipped. The bot forecasts on MiniBench
+        # now and on the Spring 2027 seasonal tournament once it opens
+        # (2027-01-25). A tournament that is not open yet is skipped, not fatal.
+        forecast_reports = []
+        for tournament_id in (
+            client.FE_SPRING_2027_ID,
+            client.CURRENT_MINIBENCH_ID,
+        ):
+            try:
+                forecast_reports += asyncio.run(
+                    template_bot.forecast_on_tournament(
+                        tournament_id, return_exceptions=True
+                    )
+                )
+            except Exception as error:
+                logger.warning(
+                    f"Skipping tournament {tournament_id} for this run: "
+                    f"{type(error).__name__}: {error}"
+                )
     elif run_mode == "metaculus_cup":
         # The Metaculus Cup may be uninitialized near the start of a season
         # (Jan/May/Sep). MetaculusClient.ACX_2025_TOURNAMENT = 32564 and
