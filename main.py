@@ -710,11 +710,16 @@ if __name__ == "__main__":
     # Configure the bot. The `llms=` block below is commented out to use
     # whichever default models forecasting-tools picks based on your env vars;
     # uncomment and edit to pin specific models.
-    # Low-cost starting configuration (about $0.10 per question at OpenRouter
-    # list prices on 2026-12-25): one research report from a search model, then
-    # 3 forecasts from a mid-priced model. To spend more for accuracy, raise
+    # Low-cost starting configuration (measured at about $0.07 per question on
+    # 2026-12-25): one research report from a search model, then 3 forecasts
+    # from a mid-priced model. To spend more for accuracy, raise
     # predictions_per_research_report back to 5 and/or switch "default" to a
     # stronger model such as "openrouter/anthropic/claude-opus-5.6".
+    #
+    # Every model has an explicit max_tokens. Without one, OpenRouter reserves
+    # the model's full output limit for each in-flight request, and a small
+    # prepaid balance then rejects parallel requests with "This request would
+    # exceed your available credits given your current in-flight requests".
     template_bot = SpringTemplateBot2027(
         research_reports_per_question=1,
         predictions_per_research_report=3,
@@ -729,15 +734,23 @@ if __name__ == "__main__":
                 temperature=0.3,
                 timeout=160,
                 allowed_tries=2,
+                max_tokens=5000,
             ),
-            "summarizer": "openrouter/anthropic/claude-haiku-5.5",
+            "summarizer": GeneralLlm(
+                model="openrouter/anthropic/claude-haiku-5.5",
+                max_tokens=3000,
+            ),
             "researcher": GeneralLlm(
                 model="openrouter/perplexity/sonar-pro",
                 temperature=0.1,
                 timeout=160,
                 allowed_tries=2,
+                max_tokens=3000,
             ),
-            "parser": "openrouter/anthropic/claude-haiku-5.5",
+            "parser": GeneralLlm(
+                model="openrouter/anthropic/claude-haiku-5.5",
+                max_tokens=3000,
+            ),
         },
     )
 
