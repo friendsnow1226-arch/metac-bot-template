@@ -1,4 +1,15 @@
 # Simple Metaculus forecasting bot
+
+## This fork's configuration (friendsnow1226-bot)
+
+- **Models (via OpenRouter):** forecasts use `anthropic/claude-sonnet-5.6` (3 per question), research uses `perplexity/sonar-pro` (1 per question), parsing uses `anthropic/claude-haiku-5.5`. Every model has an explicit `max_tokens`, because a small prepaid balance otherwise rejects parallel requests.
+- **Measured cost (2026-12-25):** about $0.07 per question.
+- **Forecast on new AI tournament questions** runs every 20 minutes and forecasts on MiniBench and the Spring 2027 FutureEval tournament (project 33232). The Fall 2026 seasonal tournament is skipped.
+- **Test Bot** forecasts on one open question per question type in the bot testing area, so a smoke test costs roughly $0.35.
+- **Secrets required:** `METACULUS_TOKEN` and `OPENROUTER_API_KEY`.
+
+The rest of this file is the upstream template's documentation.
+
 This repository contains a simple bot meant to get you started with creating your own bot for the AI Forecasting Tournament. Go to https://www.metaculus.com/futureeval/participate/ for more info and tournament rules (and then go to the  "Getting Started" section of our [resources](https://www.metaculus.com/notebooks/38928/ai-benchmark-resources/#want-to-join-the-ai-forecasting-benchmark) page).
 
 **Brand new to this?** You can get a working bot running in about 5 minutes without writing a single line of code — just fork this repo, paste two API keys into GitHub, and click "Run workflow". See **[Quick start](#quick-start--fork-and-use-github-actions)** below.
