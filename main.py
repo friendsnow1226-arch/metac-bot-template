@@ -790,10 +790,18 @@ if __name__ == "__main__":
         # The bot-testing-area tournament contains all question types and is
         # the recommended target for smoke-testing your bot.
         # https://www.metaculus.com/tournament/bot-testing-area/
+        # Cost control: forecast on one open question per question type
+        # (binary, numeric, multiple choice, ...) instead of every open
+        # question, so a smoke test costs a fraction of a full pass.
         template_bot.skip_previously_forecasted_questions = False
+        one_test_question_per_type: dict[type, MetaculusQuestion] = {}
+        for question in client.get_all_open_questions_from_tournament(
+            "bot-testing-area"
+        ):
+            one_test_question_per_type.setdefault(type(question), question)
         forecast_reports = asyncio.run(
-            template_bot.forecast_on_tournament(
-                "bot-testing-area", return_exceptions=True
+            template_bot.forecast_questions(
+                list(one_test_question_per_type.values()), return_exceptions=True
             )
         )
 
