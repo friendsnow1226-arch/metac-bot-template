@@ -4,7 +4,8 @@
 
 - **Models (via OpenRouter):** forecasts use `anthropic/claude-sonnet-5.6` (3 per question), research uses `perplexity/sonar-pro` (1 per question), parsing uses `anthropic/claude-haiku-5.5`. Every model has an explicit `max_tokens`, because a small prepaid balance otherwise rejects parallel requests.
 - **Measured cost (2026-12-25):** about $0.07 per question.
-- **Forecast on new AI tournament questions** runs every 20 minutes and forecasts on MiniBench and the Spring 2027 FutureEval tournament (project 33232). The Fall 2026 seasonal tournament is skipped.
+- **Forecast on new AI tournament questions** forecasts on MiniBench and the Spring 2027 FutureEval tournament (project 33232). The Fall 2026 seasonal tournament is skipped.
+- **How it is started:** questions close 3 hours after they open, and GitHub's own 20-minute schedule fired only about four times a day on this fork. A Google Apps Script time-driven trigger in the owner's Google account therefore starts the workflow every 15 minutes through the `workflow_dispatch` API. It uses a fine-grained token limited to this repository (Actions read/write) that expires on 2027-06-30. The GitHub schedule is left in place as a backup; runs never overlap and already-forecast questions are skipped, so extra runs cost nothing.
 - **Test Bot** forecasts on one open question per question type in the bot testing area, so a smoke test costs roughly $0.35.
 - **Secrets required:** `METACULUS_TOKEN` and `OPENROUTER_API_KEY`.
 
